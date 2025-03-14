@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informaticbot Book</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/parse/3.0.0/parse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://upload-widget.cloudinary.com/global/all.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+        }
+        /* Reset per rimuovere il margine e il padding globalmente */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f2f5; /* Colore di sfondo grigio chiaro */
+    overflow-x: hidden; /* Previene lo scroll orizzontale */
+}
+
+/* Barra di navigazione */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #4267B2;
+    padding: 10px 20px;
+    color: white;
+    position: fixed;
+    width: 100%; /* Barra fissa */
+    top: 0;
+    left: 0;
+    z-index: 1000; /* Barra sopra il contenuto */
+}
+
+/* Container principale (spazio bianco) */
+.container {
+    width: 100%; /* Imposta la larghezza a 100% per occupare tutto lo spazio */
+    margin-top: 60px; /* Margine per far spazio alla navbar fissa */
+    padding: 20px;
+    background-color: white;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Sezione delle notizie */
+.news {
+    display: flex;
+    flex-wrap: wrap; /* Permette alle notizie di andare a capo se necessario */
+    justify-content: space-between; /* Distribuisce le notizie in modo uniforme */
+    padding: 10px;
+    gap: 20px; /* Spazio tra le notizie */
+    width: 100%; /* La larghezza si adatta alla sezione */
+}
+
+/* Ogni notizia */
+.news-item {
+    width: 100%; /* La larghezza si adatta alla sezione */
+    max-width: 600px; /* Limita la larghezza massima per ciascuna notizia */
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    box-sizing: border-box;
+    margin-bottom: 20px; /* Aggiunge uno spazio tra le notizie */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    border-bottom: 1px solid #ddd; /* Linea sottile di separazione */
+}
+
+.news-item:last-child {
+    border-bottom: none; /* Rimuove la linea di separazione dall'ultima notizia */
+}
+
+.news-item img {
+    width: 100%;
+    height: 250px; /* Maggiore altezza per l'immagine */
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+.news-item h4 {
+    font-weight: bold;
+    margin-top: 10px;
+    font-size: 18px; /* Maggiore dimensione del titolo */
+}
+
+.news-item p {
+    font-size: 14px;
+    margin-top: 5px;
+    color: #555;
+}
+        .add-story {
+            width: 200px;
+            height: 300px;
+            background: #bbb;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 30px;
+        }
+        .open-story-btn {
+            font-size: 20px;
+            background: #4267B2;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div>📘 Informaticbot Book</div>
+        <input type="text" id="search-users" placeholder="Cerca utenti...">
+        <div>🔔 Profilo</div>
+    </div>
+    
+    <div class="container">
+        <h3>Storie</h3>
+        <div class="stories" id="stories">
+            <div class="add-story" onclick="openStoryPage()">+</div>
+        </div>
+        <div class="open-story-btn" onclick="openStoryPage()">Aggiungi Storia</div>
+        
+        <h3>Notizie</h3>
+        <div class="news" id="news"></div>
+    </div>
+
+    <script>
+        Parse.initialize("CUpZsJfvKbipcPIo362iEmarVvoXa1UUaeQegQk6", "wxO7BP3WKoWb1PZJ6QMDA1qVDQAfXDYiSwXLGyfl");
+        Parse.serverURL = 'https://parseapi.back4app.com/';
+
+        function openCloudinaryWidget() {
+            const widget = cloudinary.createUploadWidget({
+                cloudName: 'demrc5tje', // Sostituisci con il tuo cloud_name di Cloudinary
+                uploadPreset: 'Stories', // Sostituisci con il tuo upload preset di Cloudinary
+                sources: ['local', 'url', 'camera', 'facebook', 'dropbox'],
+                showAdvancedOptions: true,
+                multiple: false, // Puoi impostarlo su "true" per consentire il caricamento di più file
+                maxFileSize: 10000000, // Limita la dimensione del file a 10 MB
+                cropping: true, // Attiva l'opzione per il ritaglio dell'immagine (può essere disabilitato per i video)
+                clientAllowedFormats: ['jpeg', 'png', 'jpg', 'mp4', 'avi', 'mov'], // Permetti anche formati video
+                uploadSignature: true, // Usa la firma per il caricamento
+                theme: 'minimal'
+            }, (error, result) => {
+                if (!error && result && result.event === "success") {
+                    console.log('Caricamento completato: ', result.info);
+                    
+                    // Usa l'URL dell'immagine o video per salvarlo nel tuo database o mostrarlo
+                    const fileUrl = result.info.secure_url;
+                    console.log("URL del file: ", fileUrl);
+                    
+                    // Aggiungi l'immagine o il video al tuo sistema (per esempio, mostrala nelle storie)
+                    const storiesDiv = document.getElementById("stories");
+                    const newStory = document.createElement("div");
+                    newStory.className = "story";
+                    
+                    if (result.info.resource_type === 'image') {
+                        newStory.innerHTML = `<img src="${fileUrl}" alt="Nuova Storia" />`;
+                    } else if (result.info.resource_type === 'video') {
+                        newStory.innerHTML = `<video controls><source src="${fileUrl}" type="video/mp4"></video>`;
+                    }
+
+                    storiesDiv.appendChild(newStory);
+                }
+            });
+            widget.open(); // Apri il widget per l'upload
+        }
+
+        // Funzione per aprire il widget al click del pulsante
+        function openStoryPage() {
+            openCloudinaryWidget();
+        }
+
+        function loadStories() {
+            const Story = Parse.Object.extend("Stories");
+            const query = new Parse.Query(Story);
+            query.include("user");
+            query.find().then(results => {
+                const storiesDiv = document.getElementById("stories");
+                storiesDiv.innerHTML = '<div class="add-story" onclick="openStoryPage()">+</div>';
+                results.forEach(story => {
+                    const user = story.get("user");
+                    const div = document.createElement("div");
+                    div.className = "story";
+                    div.innerHTML = `<img src='${story.get("image")}'><p>${story.get("text")}</p>
+                        <img src='${user.get("profilePic")}' class='profile-img'>`;
+                    storiesDiv.appendChild(div);
+                });
+            });
+        }
+
+        function loadNews() {
+            fetch("https://gnews.io/api/v4/top-headlines?country=it&token=4c1134a7e4fd1490dd365c1cb9fb49a7")
+            .then(response => response.json())
+            .then(data => {
+                const newsDiv = document.getElementById("news");
+                newsDiv.innerHTML = "";
+                data.articles.forEach(article => {
+                    const div = document.createElement("div");
+                    div.className = "news-item";
+                    div.innerHTML = `
+                        <h4>${article.title}</h4>
+                        <img src='${article.image}'>
+                        <p>${article.description}</p>`;
+                    newsDiv.appendChild(div);
+                });
+            });
+        }
+
+        function searchUsers() {
+            const queryText = document.getElementById("search-users").value.toLowerCase();
+            const User = Parse.Object.extend("_User");
+            const query = new Parse.Query(User);
+            query.find().then(results => {
+                const filteredUsers = results.filter(user => user.get("username").toLowerCase().includes(queryText));
+                console.log("Utenti trovati:", filteredUsers);
+            });
+        }
+
+        document.getElementById("search-users").addEventListener("input", searchUsers);
+        
+        loadStories();
+        loadNews();
+    </script>
+</body>
+</html>
